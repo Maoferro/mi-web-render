@@ -14,7 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 const supabaseUrl = String.fromEnvironment('SUPABASE_URL', defaultValue: 'https://rnwpbpcbwcqaiqrpjpoe.supabase.co');
-const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY', defaultValue: '');
+const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY', defaultValue: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJud3BicGNid2NxYWlxcnBqcG9lIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4Mzg2MzcsImV4cCI6MjExMjQxNDYzN30.XdFC_7vIbZx4NAlTbzyJqUhMPaa1K6siOCtN6LO5mxw');
 const wompiPublicKey = String.fromEnvironment('WOMPI_PUBLIC_KEY', defaultValue: 'pub_prod_uITPA8bDAzK5Zi6AwkfaritZeeQKzdbL');
 const wompiLinkUrl = 'https://checkout.wompi.co/l/VPOS_kwEoqJ';
 
