@@ -11,9 +11,12 @@ import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart' show Distance, LatLng, LengthUnit;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 const supabaseUrl = String.fromEnvironment('SUPABASE_URL', defaultValue: 'https://rnwpbpcbwcqaiqrpjpoe.supabase.co');
 const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY', defaultValue: '');
+const wompiPublicKey = String.fromEnvironment('WOMPI_PUBLIC_KEY', defaultValue: 'pub_prod_uITPA8bDAzK5Zi6AwkfaritZeeQKzdbL');
+const wompiLinkUrl = 'https://checkout.wompi.co/l/VPOS_kwEoqJ';
 
 const forest = Color(0xFF173E32);
 const forest2 = Color(0xFF245944);
@@ -524,7 +527,9 @@ class _TokenWalletState extends State<TokenWallet> {
           Text('${pkg.$1} tokens · $method'),
           Text('Total a simular: ${cop(pkg.$2)} COP',style:const TextStyle(fontSize:18,fontWeight:FontWeight.w800,color:forest)),
           const SizedBox(height:12),
-          FilledButton.icon(onPressed:()=>_confirm(context,pkg.$1,pkg.$2),icon:const Icon(Icons.shopping_cart_checkout),label:const Padding(padding:EdgeInsets.all(12),child:Text('Continuar al pago de prueba'))),
+          FilledButton.icon(onPressed:()=>_confirm(context,pkg.$1,pkg.$2),icon:const Icon(Icons.shopping_cart_checkout),label:const Padding(padding:EdgeInsets.all(12),child:Text('Simular pago de prueba'))),
+          const SizedBox(height:8),
+          OutlinedButton.icon(onPressed:()=>_openWompi(context,pkg.$1,pkg.$2),icon:const Icon(Icons.open_in_new),label:const Padding(padding:EdgeInsets.all(12),child:Text('Ir a Wompi real'))),
         ]))),
         const SizedBox(height:8),
         const _InfoCard(title:'Checkout de demostración',body:'No se abre Nequi, DaviPlata, PSE, Bancolombia ni Wompi y no se cobra dinero real. Al confirmar, se simula el procesamiento y se acredita saldo local.'),
@@ -553,6 +558,22 @@ class _TokenWalletState extends State<TokenWallet> {
     final ref='DEMO-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
     await showDialog(context:context,builder:(ctx)=>AlertDialog(title:const Row(children:[Icon(Icons.check_circle,color:Colors.green),SizedBox(width:8),Text('Pago aprobado')]),content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Referencia: $ref'),Text('Medio: $method'),Text('Valor simulado: ${cop(amount)} COP'),const SizedBox(height:8),Text('Se acreditaron +$tokens tokens a tu saldo.',style:const TextStyle(fontWeight:FontWeight.bold,color:forest))]),actions:[FilledButton(onPressed:()=>Navigator.pop(ctx),child:Text(widget.onRecharged!=null?'Volver a la subasta':'Aceptar'))]));
     if(widget.onRecharged!=null&&mounted)widget.onRecharged!();
+  }
+  Future<void> _openWompi(BuildContext context,int tokens,int amount) async {
+    final u=widget.store.user!;
+    if(supabaseAnonKey.isNotEmpty){
+      try{
+        final res=await http.post(Uri.parse('$supabaseUrl/functions/v1/create-wompi-checkout'),headers:{'apikey':supabaseAnonKey,'Authorization':'Bearer $supabaseAnonKey','Content-Type':'application/json'},body:jsonEncode({'packageTokens':tokens,'demoUserRef':u.id}));
+        if(res.statusCode>=200&&res.statusCode<300){
+          final data=jsonDecode(res.body) as Map<String,dynamic>;
+          final url=data['checkoutUrl'] as String?;
+          if(url!=null&&url.isNotEmpty){await launchUrl(Uri.parse(url),mode:LaunchMode.externalApplication);return;}
+        }
+      }catch(_){}
+    }
+    if(!mounted)return;
+    final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Abrir Wompi (producción)'),content:Text('Se abrirá el enlace de pago de Wompi ($wompiPublicKey) para $tokens tokens (${cop(amount)}).\n\nNota: es una llave de producción (cobro real). La acreditación automática al volver requiere configurar SUPABASE_ANON_KEY y el webhook en Supabase.'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Abrir Wompi'))]));
+    if(ok==true){await launchUrl(Uri.parse(wompiLinkUrl),mode:LaunchMode.externalApplication);}
   }
 }
 
